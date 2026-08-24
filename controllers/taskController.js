@@ -2,13 +2,17 @@ const express= require("express");
 const taskStorage=require("../storage/taskStorage");
 const Task = require("../models/Task");
 const ApiError = require("../utils/ApiError");
-// const getAllTasks =async(req,res)=>{
-//     const tasks = await Task.find();
-//     res.send(tasks);
-// };
-const getAllTasks = async (req, res) => {
-    throw new Error("Testing error handling");
+
+
+const getAllTasks =async(req,res)=>{
+    const tasks = await Task.find({
+        user:req.user.userId
+    });
+    res.send(tasks);
 };
+// const getAllTasks = async (req, res) => {
+//     throw new Error("Testing error handling");
+// };
 
 // const getTaskById =async(req,res)=>{
 //      const id = req.params.id;
@@ -17,7 +21,10 @@ const getAllTasks = async (req, res) => {
 // };
 const getTaskById = async (req, res) => {
 
-    const task = await Task.findById(req.params.id);
+    const task = await Task.findOne({
+        _id:req.params.id,
+        user :req.user.userId
+    });
 
     if (!task) {
         throw new ApiError(404, "Task not found");
@@ -31,14 +38,17 @@ const addNewTask = async(req,res)=>{
    
     
     const task = await Task.create({
-    title: req.body.title
+    title: req.body.title,
+     user:req.user.userId
 });
     return res.status(201).json(task);
 
 };
 
 const deleteTaskById=async(req,res)=>{
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findOneAndDelete({
+        _id:req.params.id,
+    user:req.user.userId});
         if (!task) {
         return res.status(404).json({
             message: "Task not found"
@@ -53,9 +63,10 @@ const update = async(req,res)=>{
 
    
         const task = await
-            Task.findByIdAndUpdate(
-                req.params.id,
-                
+            Task.findOneAndUpdate({
+               _id: req.params.id,
+               user:req.user.userId
+            },
                 { $set: req.body },
                 {
                     new: true,
@@ -73,13 +84,15 @@ const update = async(req,res)=>{
 
 const getAllCompletedTasks=async(req,res)=>{
     const tasks =await Task.find({
-        completed: true
+        completed: true,
+        user: req.user.userId
     });
     return res.json(tasks);
 };
 const getAllUncompletedTasks=async(req,res)=>{
     const tasks = await Task.find({
-        completed: false
+        completed: false,
+        user:req.user.userId
     });
     return res.json(tasks);
 };
