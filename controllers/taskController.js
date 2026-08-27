@@ -1,15 +1,52 @@
 const express= require("express");
 const taskStorage=require("../storage/taskStorage");
 const Task = require("../models/Task");
+const validateTaskQuery = require("../middleware/validateTaskQuery");
 const ApiError = require("../utils/ApiError");
 
 
-const getAllTasks =async(req,res)=>{
-    const tasks = await Task.find({
-        user:req.user.userId
+const getAllTasks = async (req, res) => {
+
+    const { completed,search } = req.query;
+
+    const filter = {
+        user: req.user.userId
+    };
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (completed !== undefined) {
+        filter.completed = completed === "true";
+    }
+    if (search !== undefined) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    filter.title = {
+        $regex: escapedSearch,
+        $options: "i"
+    };
+}
+    const skip = (page - 1) * limit;
+
+    const tasks = await Task.find(filter)
+        .skip(skip)
+        .limit(limit);
+
+    const total = await Task.countDocuments(filter);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return res.json({
+        data: tasks,
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages
+        }
     });
-    res.send(tasks);
 };
+  
 // const getAllTasks = async (req, res) => {
 //     throw new Error("Testing error handling");
 // };
