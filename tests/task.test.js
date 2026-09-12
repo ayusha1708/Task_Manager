@@ -27,6 +27,106 @@ async function registerAndLogin(name, email, password = "password123") {
 
 describe("Tasks", () => {
 
+test("should filter tasks by completed status", async () => {
+    const token = await registerAndLogin(
+        "Test User",
+        "filter@example.com"
+    );
+
+    const first = await request(app)
+        .post("/tasks")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+            title: "Incomplete task"
+        });
+
+    const second = await request(app)
+        .post("/tasks")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+            title: "Completed task"
+        });
+
+    await request(app)
+        .put(`/tasks/${second.body._id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+            completed: true
+        });
+
+    const response = await request(app)
+        .get("/tasks?completed=true")
+        .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].title).toBe("Completed task");
+    expect(response.body.data[0].completed).toBe(true);
+});
+
+test("should search tasks by title", async () => {
+    const token = await registerAndLogin(
+        "Test User",
+        "search@example.com"
+    );
+
+    await request(app)
+        .post("/tasks")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ title: "Learn MongoDB" });
+
+    await request(app)
+        .post("/tasks")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ title: "Go to gym" });
+
+    const response = await request(app)
+        .get("/tasks?search=mongodb")
+        .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].title).toBe("Learn MongoDB");
+});
+test("should paginate tasks", async () => {
+    const token = await registerAndLogin(
+        "Test User",
+        "pagination@example.com"
+    );
+
+    for (let i = 1; i <= 3; i++) {
+        await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ title: `Task ${i}` });
+    }
+
+    const response = await request(app)
+        .get("/tasks?page=2&limit=2")
+        .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.data).toHaveLength(1);
+
+    expect(response.body.pagination.page).toBe(2);
+    expect(response.body.pagination.limit).toBe(2);
+    expect(response.body.pagination.total).toBe(3);
+    expect(response.body.pagination.totalPages).toBe(2);
+});
+test("should reject invalid pagination values", async () => {
+    const token = await registerAndLogin(
+        "Test User",
+        "invalidpagination@example.com"
+    );
+
+    const response = await request(app)
+        .get("/tasks?page=0&limit=101")
+        .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(400);
+});
+
     // A protected route should reject requests without a JWT.
     test("should reject unauthenticated request", async () => {
 
