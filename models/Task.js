@@ -14,6 +14,12 @@ const taskSchema=new mongoose.Schema({
         ref:"User",
         required:true
     }
+},{ timestamps: true });
+
+taskSchema.index({
+    user: 1,
+    createdAt: -1
 });
+
 const Task = mongoose.model("Task",taskSchema);
 module.exports = Task;

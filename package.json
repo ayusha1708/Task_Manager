@@ -4,8 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest --runInBand"
   },
+  "jest": {
+    "setupFilesAfterEnv": [
+        "<rootDir>/tests/setup.js"
+    ]
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -16,5 +21,9 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.1",
+    "supertest": "^7.2.2"
   }
 }

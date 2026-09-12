@@ -16,6 +16,13 @@ const errorHandler = (err, req, res, next) => {
         });
     }
 
+    // Custom API errors
+    if (err.statusCode) {
+        return res.status(err.statusCode).json({
+            message: err.message
+        });
+    }
+
     // Everything else
     return res.status(500).json({
         message: err.message || "Internal Server Error"

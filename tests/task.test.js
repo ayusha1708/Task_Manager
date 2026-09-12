@@ -1,0 +1,207 @@
+const request = require("supertest");
+const app = require("../app");
+
+
+// Helper function:
+// Creates a user and logs them in so we get a valid JWT token.
+async function registerAndLogin(name, email, password = "password123") {
+
+    await request(app)
+        .post("/auth/register")
+        .send({
+            name,
+            email,
+            password
+        });
+
+    const response = await request(app)
+        .post("/auth/login")
+        .send({
+            email,
+            password
+        });
+
+    return response.body.token;
+}
+
+
+describe("Tasks", () => {
+
+    // A protected route should reject requests without a JWT.
+    test("should reject unauthenticated request", async () => {
+
+        const response = await request(app)
+            .get("/tasks");
+
+        expect(response.status).toBe(401);
+    });
+
+
+    // Authenticated user should be able to create a task.
+    test("should create a task", async () => {
+
+        const token = await registerAndLogin(
+            "Test User",
+            "test@example.com"
+        );
+
+        const response = await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Learn testing"
+            });
+
+        expect(response.status).toBe(201);
+        expect(response.body.title).toBe("Learn testing");
+        expect(response.body.completed).toBe(false);
+    });
+
+
+    // User should only receive their own tasks.
+    test("should get user's tasks", async () => {
+
+        const token = await registerAndLogin(
+            "Test User",
+            "test@example.com"
+        );
+
+        await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Task 1"
+            });
+
+        await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Task 2"
+            });
+
+        const response = await request(app)
+            .get("/tasks")
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toHaveLength(2);
+        expect(response.body.pagination.total).toBe(2);
+    });
+
+
+    // User should be able to retrieve one of their tasks.
+    test("should get a single task", async () => {
+
+        const token = await registerAndLogin(
+            "Test User",
+            "test@example.com"
+        );
+
+        const created = await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Single task"
+            });
+
+        const taskId = created.body._id;
+
+        const response = await request(app)
+            .get(`/tasks/${taskId}`)
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body._id).toBe(taskId);
+        expect(response.body.title).toBe("Single task");
+    });
+
+
+    // User should be able to update their own task.
+    test("should update a task", async () => {
+
+        const token = await registerAndLogin(
+            "Test User",
+            "test@example.com"
+        );
+
+        const created = await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Old title"
+            });
+
+        const taskId = created.body._id;
+
+        const response = await request(app)
+            .put(`/tasks/${taskId}`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "New title",
+                completed: true
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.title).toBe("New title");
+        expect(response.body.completed).toBe(true);
+    });
+
+
+    // User should be able to delete their own task.
+    test("should delete a task", async () => {
+
+        const token = await registerAndLogin(
+            "Test User",
+            "test@example.com"
+        );
+
+        const created = await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+                title: "Delete me"
+            });
+
+        const taskId = created.body._id;
+
+        const response = await request(app)
+            .delete(`/tasks/${taskId}`)
+            .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe("Task deleted");
+    });
+
+
+    // A user must not be able to access another user's task.
+    test("should not allow access to another user's task", async () => {
+
+        const tokenA = await registerAndLogin(
+            "User A",
+            "usera@example.com"
+        );
+
+        const tokenB = await registerAndLogin(
+            "User B",
+            "userb@example.com"
+        );
+
+        const created = await request(app)
+            .post("/tasks")
+            .set("Authorization", `Bearer ${tokenA}`)
+            .send({
+                title: "User A private task"
+            });
+
+        const taskId = created.body._id;
+
+        const response = await request(app)
+            .get(`/tasks/${taskId}`)
+            .set("Authorization", `Bearer ${tokenB}`);
+
+        expect(response.status).toBe(404);
+        expect(response.body.message).toBe("Task not found");
+    });
+
+});

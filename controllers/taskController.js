@@ -29,8 +29,18 @@ const getAllTasks = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const tasks = await Task.find(filter)
-        .skip(skip)
-        .limit(limit);
+     .select("title completed createdAt")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit).lean();
+    //.select() = choose fields
+//     const explanation = await Task.find(filter)
+//     .sort({ createdAt: -1 })
+//     .skip(skip)
+//     .limit(limit)
+//     .explain("executionStats");
+
+// console.log(JSON.stringify(explanation, null, 2));
 
     const total = await Task.countDocuments(filter);
 
