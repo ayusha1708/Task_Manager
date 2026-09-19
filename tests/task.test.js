@@ -4,7 +4,11 @@ const app = require("../app");
 
 // Helper function:
 // Creates a user and logs them in so we get a valid JWT token.
-async function registerAndLogin(name, email, password = "password123") {
+async function registerAndLogin(
+    name,
+    email,
+    password = "Password123!"
+) {
 
     await request(app)
         .post("/auth/register")
@@ -23,7 +27,32 @@ async function registerAndLogin(name, email, password = "password123") {
 
     return response.body.token;
 }
+async function registerAndLoginWithDetails(
+    name,
+    email,
+    password = "Password123!"
+) {
 
+    const registerResponse = await request(app)
+        .post("/auth/register")
+        .send({
+            name,
+            email,
+            password
+        });
+
+    const loginResponse = await request(app)
+        .post("/auth/login")
+        .send({
+            email,
+            password
+        });
+
+    return {
+        userId: registerResponse.body.user.id,
+        token: loginResponse.body.token
+    };
+}
 
 describe("Tasks", () => {
 
@@ -126,7 +155,49 @@ test("should reject invalid pagination values", async () => {
 
     expect(response.status).toBe(400);
 });
+test("user cannot change task ownership through update", async () => {
+    // ARRANGE
 
+   const userA = await registerAndLoginWithDetails(
+    "User A",
+    "usera@test.com",
+    "Password123!"
+);
+
+const userB = await registerAndLoginWithDetails(
+    "User B",
+    "userb@test.com",
+    "Password123!"
+);
+
+   const createResponse = await request(app)
+    .post("/tasks")
+    .set("Authorization", `Bearer ${userA.token}`)
+    .send({
+        title: "My Task"
+    });
+
+const taskId = createResponse.body._id;
+
+
+
+    // ACT
+
+   
+const response = await request(app)
+    .put(`/tasks/${taskId}`)
+    .set("Authorization", `Bearer ${userA.token}`)
+    .send({
+        title: "Changed title",
+        completed: true,
+        user: userB.userId
+    });
+
+
+    // ASSERT
+
+    expect(response.status).toBe(400);
+});
     // A protected route should reject requests without a JWT.
     test("should reject unauthenticated request", async () => {
 

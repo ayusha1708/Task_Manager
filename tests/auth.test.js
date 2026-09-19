@@ -11,7 +11,7 @@ describe("Authentication", () => {
             .send({
                 name: "Test User",
                 email: "test@example.com",
-                password: "password123"
+                password: "Password123!"
             });
 
         expect(response.status).toBe(201);
@@ -29,7 +29,7 @@ test("should not register an existing user", async () => {
         .send({
             name: "Test User",
             email: "test@example.com",
-            password: "password123"
+            password: "Password123!"
         });
 
     // Now try to register the SAME email again
@@ -38,7 +38,7 @@ test("should not register an existing user", async () => {
         .send({
             name: "Another User",
             email: "test@example.com",
-            password: "password123"
+            password: "Password123!"
         });
 
     expect(response.status).toBe(409);
@@ -54,14 +54,14 @@ test("should not register an existing user", async () => {
             .send({
                 name: "Login User",
                 email: "login@example.com",
-                password: "password123"
+                password: "Password123!"
             });
 
         const response = await request(app)
             .post("/auth/login")
             .send({
                 email: "login@example.com",
-                password: "password123"
+                password: "Password123!"
             });
 
         expect(response.status).toBe(200);

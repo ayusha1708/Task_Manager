@@ -67,7 +67,7 @@ const getAllTasks = async (req, res) => {
 //      res.json(task);
 // };
 const getTaskById = async (req, res) => {
-
+   
     const task = await Task.findOne({
         _id:req.params.id,
         user :req.user.userId
@@ -78,6 +78,7 @@ const getTaskById = async (req, res) => {
     }
 
     res.json(task);
+  
 };
 
 const addNewTask = async(req,res)=>{
@@ -107,6 +108,14 @@ const deleteTaskById=async(req,res)=>{
 };
 
 const update = async(req,res)=>{
+     const allowedFields =["title", "completed"];
+    const fields = Object.keys(req.body);
+    if (fields.length === 0) {
+    throw new ApiError(400, "No fields to update");
+}
+
+    const areValid=fields.every(field=>allowedFields.includes(field));
+    if(areValid){
 
    
         const task = await
@@ -114,7 +123,7 @@ const update = async(req,res)=>{
                _id: req.params.id,
                user:req.user.userId
             },
-                { $set: req.body },
+                { $set: req.body},
                 {
                     new: true,
                     runValidators:true
@@ -125,7 +134,10 @@ const update = async(req,res)=>{
                     message:"Task not found"
                 });
             }
-            return res.json(task);
+            return res.json(task);}
+      if (!areValid) {
+    throw new ApiError(400, "Bad Request");
+}
         };
 
 
